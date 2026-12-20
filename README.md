@@ -1,7 +1,7 @@
 # AgendaTurnos
 
 Portal web estático de información y solicitud de horas médicas (datos simulados), servido con Nginx en Docker.
-Proyecto de la Unidad 3 de DevOps (IACC): pipeline CI/CD con GitHub Actions, despliegue simulado y monitoreo con `docker logs` y `docker stats`.
+Proyecto de la Unidad 3 de DevOps (IACC 2026): pipeline CI/CD con GitHub Actions, despliegue simulado y monitoreo con `docker logs` y `docker stats`.
 
 ## Estructura
 

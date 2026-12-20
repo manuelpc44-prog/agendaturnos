@@ -1,0 +1,19 @@
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Cachés y temporales
+node_modules/
+__pycache__/
+*.log
+*.tar
+
+# Secretos (no deben publicarse)
+.env
+*.pem
+*.key
+
+# Mediciones locales generadas por los scripts
+evidencias/stats_*.txt

@@ -1,0 +1,150 @@
+# =============================================================================
+# Pipeline CI/CD de AgendaTurnos (portal estático servido con Nginx en Docker)
+# Flujo: build -> test -> deploy (despliegue simulado y controlado en main)
+# =============================================================================
+name: CI/CD AgendaTurnos
+
+# DISPARADORES
+on:
+  push:                # Cada push a cualquier rama ejecuta build y test (deploy solo en main)
+  pull_request:        # Cada pull request valida build y test antes de integrar el cambio
+  workflow_dispatch:   # Ejecución manual opcional (útil para repetir una medición)
+
+# PERMISOS MÍNIMOS: el token solo puede leer el contenido del repositorio
+permissions:
+  contents: read
+
+# CONCURRENCIA: si llega un cambio nuevo en la misma referencia, se cancela la ejecución anterior
+concurrency:
+  group: agendaturnos-${{ github.ref }}
+  cancel-in-progress: true
+
+# VARIABLES COMUNES
+env:
+  IMAGEN: agendaturnos
+  CONTENEDOR: agendaturnos-web
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # JOB 1: BUILD - valida la configuración y construye la imagen Docker
+  # Condición que impide continuar: compose.yaml inválido o error en docker build
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el repositorio (checkout)
+        uses: actions/checkout@v7
+
+      - name: Validar compose.yaml
+        run: docker compose config --quiet            # falla si el YAML o la estructura son inválidos
+
+      - name: Construir imagen Docker
+        run: docker build --tag "$IMAGEN:${{ github.sha }}" .   # etiqueta = SHA del commit (trazabilidad)
+
+      - name: Guardar imagen como archivo
+        run: docker save --output imagen.tar "$IMAGEN:${{ github.sha }}"
+
+      - name: Publicar imagen para el job test
+        uses: actions/upload-artifact@v7  # v7 y download-artifact v8 son el par vigente (Node 24)
+        with:
+          name: imagen-docker
+          path: imagen.tar
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # JOB 2: TEST - comprueba el contenido y el servicio en ejecución
+  # needs: build -> solo corre si build terminó correctamente
+  # Condición que impide continuar: cualquier script de tests/ con código de salida distinto de 0
+  # ---------------------------------------------------------------------------
+  test:
+    name: Test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el repositorio (checkout)
+        uses: actions/checkout@v7
+
+      - name: Comprobar contenido estático
+        run: bash tests/check_content.sh src          # especialidades, horarios, formulario, estado y verificacion.html
+
+      - name: Descargar imagen construida en build
+        uses: actions/download-artifact@v8
+        with:
+          name: imagen-docker
+
+      - name: Cargar imagen y levantar contenedor de prueba
+        run: |
+          docker load --input imagen.tar
+          docker run --detach --name "$CONTENEDOR" --publish 8080:80 "$IMAGEN:${{ github.sha }}"
+
+      - name: Comprobar servicio y ruta verificacion.html
+        run: bash tests/check_service.sh http://localhost:8080   # 200 en /, 200 en verificacion.html, 404 en ruta inexistente
+
+      - name: Mostrar logs del contenedor de prueba
+        if: always()                                  # se ejecuta aunque falle una comprobación
+        run: docker logs "$CONTENEDOR"
+
+      - name: Detener contenedor de prueba
+        if: always()
+        run: docker rm --force "$CONTENEDOR"
+
+  # ---------------------------------------------------------------------------
+  # JOB 3: DEPLOY - despliegue simulado y controlado en entorno de desarrollo
+  # needs: test        -> exige build y test aprobados
+  # if: ...main        -> solo se ejecuta en la rama main (nunca en pull requests ni en otras ramas)
+  # Condición que impide continuar: contenedor que no llega a "healthy" o verificacion.html sin HTTP 200
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy (simulado)
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Obtener el repositorio (checkout)
+        uses: actions/checkout@v7
+
+      - name: Levantar servicio con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Esperar estado healthy
+        run: |
+          for intento in $(seq 1 12); do
+            estado="$(docker inspect --format '{{.State.Health.Status}}' "$CONTENEDOR" 2>/dev/null || echo sin-estado)"
+            echo "Intento $intento: $estado"
+            if [ "$estado" = "healthy" ]; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs --no-color web
+          exit 1
+
+      - name: Comprobar estado de los contenedores
+        run: |
+          mkdir -p evidencias
+          docker compose ps | tee evidencias/compose-ps.txt
+
+      - name: Consultar verificacion.html
+        run: |
+          curl --fail --silent --show-error \
+            --write-out '\nHTTP %{http_code} en %{time_total}s\n' \
+            http://localhost:8080/verificacion.html | tee evidencias/verificacion.txt
+          grep -q "SERVICIO_OPERATIVO" evidencias/verificacion.txt
+
+      - name: Capturar logs del servicio
+        if: always()
+        run: |
+          mkdir -p evidencias
+          docker compose logs --no-color web > evidencias/logs.txt 2>&1
+
+      - name: Publicar evidencias del despliegue
+        if: always()
+        uses: actions/upload-artifact@v7  # v7 y download-artifact v8 son el par vigente (Node 24)
+        with:
+          name: evidencias-deploy-${{ github.run_number }}
+          path: evidencias/
+          retention-days: 14
+
+      - name: Finalizar contenedores (limpieza)
+        if: always()                                  # limpia aunque el despliegue haya fallado
+        run: docker compose down --volumes

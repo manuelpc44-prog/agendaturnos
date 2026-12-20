@@ -1,0 +1,7 @@
+.git
+.github
+evidencias
+tests
+scripts
+*.md
+*.zip

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgendaTurnos | Información y solicitud de horas médicas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <h1>AgendaTurnos</h1>
+    <p>Portal de información y solicitud de horas médicas</p>
+    <nav aria-label="Secciones del portal">
+      <a href="#especialidades">Especialidades</a>
+      <a href="#horarios">Horarios</a>
+      <a href="#solicitud">Solicitar hora</a>
+      <a href="#estado">Estado del servicio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="aviso" aria-label="Mensaje de atención">
+      <strong>Mensaje de atención:</strong> la información de horarios de este portal es simulada
+      y tiene fines de demostración.
+    </section>
+
+    <section id="especialidades">
+      <h2>Especialidades</h2>
+      <ul class="tarjetas">
+        <li>Medicina general</li>
+        <li>Pediatría</li>
+        <li>Cardiología</li>
+        <li>Dermatología</li>
+        <li>Kinesiología</li>
+        <li>Ginecología</li>
+      </ul>
+    </section>
+
+    <section id="horarios">
+      <h2>Horarios disponibles (simulados)</h2>
+      <table>
+        <thead>
+          <tr><th>Especialidad</th><th>Día</th><th>Horas disponibles</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Medicina general</td><td>Lunes a viernes</td><td>08:30, 09:30, 11:00, 15:00</td></tr>
+          <tr><td>Pediatría</td><td>Martes y jueves</td><td>09:00, 10:00, 16:00</td></tr>
+          <tr><td>Cardiología</td><td>Miércoles</td><td>10:30, 12:00, 14:30</td></tr>
+          <tr><td>Dermatología</td><td>Viernes</td><td>09:15, 11:15</td></tr>
+          <tr><td>Kinesiología</td><td>Lunes a viernes</td><td>08:00, 13:00, 17:00</td></tr>
+          <tr><td>Ginecología</td><td>Jueves</td><td>10:00, 11:30, 15:30</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="solicitud">
+      <h2>Solicitud de hora</h2>
+      <p>Formulario de demostración: no envía ni almacena información.</p>
+      <form id="form-solicitud">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" type="text" placeholder="Nombre de ejemplo">
+
+        <label for="especialidad">Especialidad</label>
+        <select id="especialidad" name="especialidad">
+          <option>Medicina general</option>
+          <option>Pediatría</option>
+          <option>Cardiología</option>
+          <option>Dermatología</option>
+          <option>Kinesiología</option>
+          <option>Ginecología</option>
+        </select>
+
+        <label for="fecha">Fecha preferida</label>
+        <input id="fecha" name="fecha" type="date">
+
+        <button type="submit">Solicitar hora</button>
+      </form>
+      <p id="mensaje-formulario" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="estado">
+      <h2>Estado general del servicio</h2>
+      <p class="estado-ok">Servicio operativo</p>
+      <p>Verificación técnica del servicio: <a href="verificacion.html">verificacion.html</a></p>
+    </section>
+  </main>
+
+  <footer>AgendaTurnos &middot; Proyecto académico IACC &middot; DevOps</footer>
+  <script src="script.js"></script>
+</body>
+</html>

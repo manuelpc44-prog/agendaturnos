@@ -1,0 +1,11 @@
+# Ejecución local y en el runner: el servicio queda disponible en http://localhost:8080
+name: agendaturnos
+
+services:
+  web:
+    build: .
+    image: agendaturnos:local
+    container_name: agendaturnos-web
+    ports:
+      - "8080:80"          # puerto local 8080 -> puerto 80 del contenedor (Nginx)
+    restart: unless-stopped
